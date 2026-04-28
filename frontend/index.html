@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QR Code Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --border: #e0ddd5;
+      --text: #2c2c2a;
+      --muted: #888780;
+      --accent: #7f77dd;
+      --accent-dark: #534ab7;
+      --mono: 'Space Mono', monospace;
+      --sans: 'Syne', sans-serif;
+      --radius: 10px;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: var(--sans);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1rem 4rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.1;
+    }
+
+    header p {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row input[type="text"] {
+      flex: 1;
+      height: 46px;
+      padding: 0 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-row input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    .input-row input::placeholder { color: var(--muted); }
+
+    .btn-gen {
+      height: 46px;
+      padding: 0 22px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn-gen:hover { background: var(--accent-dark); }
+    .btn-gen:active { transform: scale(0.97); }
+    .btn-gen:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .opt-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .opt-group label {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+
+    .opt-group select,
+    .opt-group input[type="color"] {
+      height: 38px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      padding: 0 10px;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .opt-group input[type="color"] {
+      padding: 3px 5px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+
+    .preview-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      min-height: 260px;
+      justify-content: center;
+    }
+
+    .empty-state {
+      width: 220px;
+      height: 220px;
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--muted);
+    }
+
+    .empty-state svg { opacity: 0.35; }
+
+    .empty-state p {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    #qr-img {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: none;
+      max-width: 100%;
+    }
+
+    #url-display {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: none;
+      text-align: center;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      display: none;
+    }
+
+    .btn-action {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+      text-decoration: none;
+    }
+
+    .btn-action:hover { background: #ebe9e2; }
+
+    #error-msg {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #a32d2d;
+      text-align: center;
+      display: none;
+    }
+
+    #spinner {
+      display: none;
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      margin-top: 2.5rem;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>QR Generator</h1>
+  <p>// paste a URL → get a scannable code</p>
+</header>
+
+<div class="card">
+
+  <div class="input-row">
+    <input type="text" id="url-input" placeholder="https://example.com" autocomplete="off" />
+    <button class="btn-gen" id="gen-btn" onclick="generate()">Generate</button>
+  </div>
+
+  <div class="options-grid">
+    <div class="opt-group">
+      <label>Size</label>
+      <select id="size-sel">
+        <option value="150">Small — 150px</option>
+        <option value="250" selected>Medium — 250px</option>
+        <option value="350">Large — 350px</option>
+      </select>
+    </div>
+    <div class="opt-group">
+      <label>Error Correction</label>
+      <select id="ec-sel">
+        <option value="L">Low (L)</option>
+        <option value="M" selected>Medium (M)</option>
+        <option value="Q">Quartile (Q)</option>
+        <option value="H">High (H)</option>
+      </select>
+    </div>
+    <div class="opt-group">
+      <label>Dark Color</label>
+      <input type="color" id="dark-col" value="#2c2c2a" />
+    </div>
+    <div class="opt-group">
+      <label>Light Color</label>
+      <input type="color" id="light-col" value="#ffffff" />
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <div class="preview-area">
+    <div class="empty-state" id="empty-state">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+        <rect x="4" y="4" width="16" height="16" rx="2" stroke="#888" stroke-width="2"/>
+        <rect x="8" y="8" width="8" height="8" fill="#888"/>
+        <rect x="28" y="4" width="16" height="16" rx="2" stroke="#888" stroke-width="2"/>
+        <rect x="32" y="8" width="8" height="8" fill="#888"/>
+        <rect x="4" y="28" width="16" height="16" rx="2" stroke="#888" stroke-width="2"/>
+        <rect x="8" y="32" width="8" height="8" fill="#888"/>
+        <rect x="28" y="28" width="4" height="4" fill="#888"/>
+        <rect x="36" y="28" width="4" height="4" fill="#888"/>
+        <rect x="28" y="36" width="4" height="4" fill="#888"/>
+        <rect x="36" y="36" width="8" height="8" fill="#888"/>
+      </svg>
+      <p>your QR code<br/>will appear here</p>
+    </div>
+
+    <div id="spinner"></div>
+    <img id="qr-img" alt="Generated QR Code" />
+    <span id="url-display"></span>
+    <p id="error-msg"></p>
+  </div>
+
+  <div class="action-row" id="action-row">
+    <a class="btn-action" id="dl-link" download="qr_img.png">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <path d="M8 2v8M5 7l3 3 3-3M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      Download PNG
+    </a>
+    <button class="btn-action" onclick="saveOnServer()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M5 2v5h6V2" stroke="currentColor" stroke-width="1.5"/>
+        <rect x="9" y="3" width="1.5" height="3" rx="0.5" fill="currentColor"/>
+      </svg>
+      Save on Server
+    </button>
+  </div>
+
+</div>
+
+<footer>built with express + qr-image</footer>
+
+<script>
+  const API_BASE = "http://localhost:3000";
+
+  const urlInput   = document.getElementById("url-input");
+  const genBtn     = document.getElementById("gen-btn");
+  const qrImg      = document.getElementById("qr-img");
+  const emptyState = document.getElementById("empty-state");
+  const spinner    = document.getElementById("spinner");
+  const urlDisplay = document.getElementById("url-display");
+  const actionRow  = document.getElementById("action-row");
+  const dlLink     = document.getElementById("dl-link");
+  const errorMsg   = document.getElementById("error-msg");
+
+  urlInput.addEventListener("keydown", e => { if (e.key === "Enter") generate(); });
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.style.display = "block";
+  }
+
+  function clearError() {
+    errorMsg.style.display = "none";
+    errorMsg.textContent = "";
+  }
+
+  async function generate() {
+    const url = urlInput.value.trim();
+    if (!url) { urlInput.focus(); return; }
+
+    clearError();
+    genBtn.disabled = true;
+    emptyState.style.display = "none";
+    qrImg.style.display = "none";
+    actionRow.style.display = "none";
+    urlDisplay.style.display = "none";
+    spinner.style.display = "block";
+
+    try {
+      const ec = document.getElementById("ec-sel").value;
+      const size = document.getElementById("size-sel").value;
+
+      const res = await fetch(`${API_BASE}/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, errorCorrection: ec })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Server error");
+      }
+
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+
+      qrImg.onload = () => {
+        spinner.style.display = "none";
+        qrImg.style.display = "block";
+        qrImg.style.width = size + "px";
+        qrImg.style.height = size + "px";
+        urlDisplay.textContent = url;
+        urlDisplay.style.display = "block";
+        dlLink.href = objectUrl;
+        actionRow.style.display = "flex";
+        genBtn.disabled = false;
+      };
+
+      qrImg.src = objectUrl;
+
+    } catch (err) {
+      spinner.style.display = "none";
+      emptyState.style.display = "flex";
+      showError(err.message || "Could not connect to server. Is it running?");
+      genBtn.disabled = false;
+    }
+  }
+
+  async function saveOnServer() {
+    const url = urlInput.value.trim();
+    const ec = document.getElementById("ec-sel").value;
+
+    try {
+      const res = await fetch(`${API_BASE}/save`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, errorCorrection: ec })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      alert(`Saved!\nImage: ${data.imagePath}\nURL file: ${data.urlFile}`);
+    } catch (err) {
+      alert("Save failed: " + (err.message || "Unknown error"));
+    }
+  }
+</script>
+
+</body>
+</html>
